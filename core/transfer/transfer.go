@@ -146,8 +146,9 @@ type ImagePlatformsGetter interface {
 // the unpack Platform, if snapshotter is not specified the platform default will
 // be used.
 type UnpackConfiguration struct {
-	Platform    ocispec.Platform
-	Snapshotter string
+	Platform           ocispec.Platform
+	Snapshotter        string
+	SkipEncryptedApply bool
 }
 
 type ProgressFunc func(Progress)

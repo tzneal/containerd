@@ -171,6 +171,15 @@ func WithUnpack(p ocispec.Platform, snapshotter string) StoreOpt {
 	}
 }
 
+// WithUnpackSkipEncryptedApply sets SkipEncryptedApply on all unpack configurations.
+func WithUnpackSkipEncryptedApply() StoreOpt {
+	return func(s *Store) {
+		for i := range s.unpacks {
+			s.unpacks[i].SkipEncryptedApply = true
+		}
+	}
+}
+
 // NewStore creates a new image store source or Destination
 func NewStore(image string, opts ...StoreOpt) *Store {
 	s := &Store{
@@ -357,6 +366,7 @@ func (is *Store) UnpackPlatforms() []transfer.UnpackConfiguration {
 	for i, uc := range is.unpacks {
 		unpacks[i].Snapshotter = uc.Snapshotter
 		unpacks[i].Platform = uc.Platform
+		unpacks[i].SkipEncryptedApply = uc.SkipEncryptedApply
 	}
 	return unpacks
 }

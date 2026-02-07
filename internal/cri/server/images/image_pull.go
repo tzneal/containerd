@@ -264,6 +264,9 @@ func (c *CRIImageService) pullImageWithLocalPull(
 	}
 
 	pullOpts = append(pullOpts, c.encryptedImagesPullOpts()...)
+	if c.config.SkipUnpackEncryptedLayers {
+		pullOpts = append(pullOpts, containerd.WithSkipEncryptedApply())
+	}
 	if !c.config.DisableSnapshotAnnotations {
 		pullOpts = append(pullOpts,
 			containerd.WithImageHandlerWrapper(snpkg.AppendInfoHandlerWrapper(ref)))
@@ -303,6 +306,9 @@ func (c *CRIImageService) pullImageWithTransferService(
 	sopts = append(sopts, transferimage.WithPlatforms(platforms.DefaultSpec()))
 	sopts = append(sopts, transferimage.WithUnpack(platforms.DefaultSpec(), snapshotter))
 	sopts = append(sopts, transferimage.WithImageLabels(labels))
+	if c.config.SkipUnpackEncryptedLayers {
+		sopts = append(sopts, transferimage.WithUnpackSkipEncryptedApply())
+	}
 	is := transferimage.NewStore(ref, sopts...)
 	log.G(ctx).Debugf("Getting new CRI credentials")
 	ch := newCRICredentials(ref, credentials)

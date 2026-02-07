@@ -221,6 +221,15 @@ func WithChildLabelMap(fn func(ocispec.Descriptor) []string) RemoteOpt {
 	}
 }
 
+// WithSkipEncryptedApply skips apply and diffID verification for encrypted
+// layers so the shim can handle decryption itself.
+func WithSkipEncryptedApply() RemoteOpt {
+	return func(_ *Client, c *RemoteContext) error {
+		c.SkipEncryptedApply = true
+		return nil
+	}
+}
+
 // WithResolver specifies the resolver to use.
 func WithResolver(resolver remotes.Resolver) RemoteOpt {
 	return func(client *Client, c *RemoteContext) error {

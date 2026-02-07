@@ -467,6 +467,10 @@ type RemoteContext struct {
 	// store. By default, all GC reference labels will be set for all fetched content.
 	ChildLabelMap func(ocispec.Descriptor) []string
 
+	// SkipEncryptedApply skips apply and diffID verification for encrypted
+	// layers, allowing the shim to handle decryption.
+	SkipEncryptedApply bool
+
 	// ReferrersProvider provides a way to lookup additional referrers for a given
 	// descriptor. For example pulling them with remotes.ReferrerFetcher.
 	ReferrersProvider content.ReferrersProvider

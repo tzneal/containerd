@@ -199,6 +199,10 @@ func (c *CRIImageService) ImageFSPaths() map[string]string {
 	return c.imageFSPaths
 }
 
+func (c *CRIImageService) SkipUnpackEncryptedLayers() bool {
+	return c.config.SkipUnpackEncryptedLayers
+}
+
 // Config returns the image configuration.
 func (c *CRIImageService) Config() criconfig.ImageConfig {
 	return c.config

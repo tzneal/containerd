@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -89,6 +90,10 @@ type Platform struct {
 	// LayerTypes are the supported types to be considered layers
 	// Defaults to OCI image layers
 	LayerTypes []string
+
+	// SkipEncryptedApply skips apply and diffID verification for
+	// encrypted layers (media type ending in "+encrypted").
+	SkipEncryptedApply bool
 }
 
 // KeyedLocker is an interface for managing job duplication by
@@ -342,6 +347,12 @@ func (u *Unpacker) unpack(
 
 	if unpack == nil {
 		log.G(ctx).WithField("image", config.Digest).WithField("platform", platforms.Format(imgPlatform)).Debugf("unpacker does not support platform, only fetching layers")
+		return u.fetch(ctx, h, layers, nil)
+	}
+
+	if unpack.SkipEncryptedApply && allLayersEncrypted(layers) {
+		// All layers are encrypted; fetch blobs but skip the entire
+		// snapshot chain so we don't create empty snapshots.
 		return u.fetch(ctx, h, layers, nil)
 	}
 
@@ -637,6 +648,15 @@ func (u *Unpacker) unpack(
 	}).Debug("image unpacked")
 
 	return nil
+}
+
+func allLayersEncrypted(layers []ocispec.Descriptor) bool {
+	for _, l := range layers {
+		if !strings.HasSuffix(l.MediaType, "+encrypted") {
+			return false
+		}
+	}
+	return len(layers) > 0
 }
 
 func (u *Unpacker) fetch(ctx context.Context, h images.Handler, layers []ocispec.Descriptor, done []chan struct{}) error {

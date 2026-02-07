@@ -28,6 +28,7 @@ import (
 
 	containerd "github.com/containerd/containerd/v2/client"
 	"github.com/containerd/containerd/v2/core/containers"
+	"github.com/containerd/containerd/v2/core/images"
 	"github.com/containerd/containerd/v2/core/mount"
 	"github.com/containerd/containerd/v2/core/snapshots"
 	"github.com/containerd/errdefs"
@@ -36,9 +37,22 @@ import (
 
 // WithNewSnapshot wraps `containerd.WithNewSnapshot` so that if creating the
 // snapshot fails we make sure the image is actually unpacked and retry.
-func WithNewSnapshot(id string, i containerd.Image, opts ...snapshots.Opt) containerd.NewContainerOpts {
+// When skipUnpackEncrypted is true and the image has encrypted layers,
+// snapshot creation is skipped entirely — the shim handles decryption
+// and layer processing itself.
+func WithNewSnapshot(id string, i containerd.Image, skipUnpackEncrypted bool, opts ...snapshots.Opt) containerd.NewContainerOpts {
 	f := containerd.WithNewSnapshot(id, i, opts...)
 	return func(ctx context.Context, client *containerd.Client, c *containers.Container) error {
+		if skipUnpackEncrypted && hasEncryptedLayers(ctx, i) {
+			c.Image = i.Name()
+			s := client.SnapshotService(c.Snapshotter)
+			if _, err := s.Prepare(ctx, id, "", opts...); err != nil {
+				return fmt.Errorf("failed to prepare empty snapshot for encrypted image: %w", err)
+			}
+			c.SnapshotKey = id
+			return nil
+		}
+
 		if err := f(ctx, client, c); err != nil {
 			if !errdefs.IsNotFound(err) {
 				return err
@@ -51,6 +65,19 @@ func WithNewSnapshot(id string, i containerd.Image, opts ...snapshots.Opt) conta
 		}
 		return nil
 	}
+}
+
+func hasEncryptedLayers(ctx context.Context, i containerd.Image) bool {
+	manifest, err := images.Manifest(ctx, i.ContentStore(), i.Target(), i.Platform())
+	if err != nil {
+		return false
+	}
+	for _, l := range manifest.Layers {
+		if strings.HasSuffix(l.MediaType, "+encrypted") {
+			return true
+		}
+	}
+	return false
 }
 
 // WithVolumes copies ownership of volume in rootfs to its corresponding host path.

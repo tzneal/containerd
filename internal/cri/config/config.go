@@ -295,6 +295,12 @@ type ImageConfig struct {
 	// layers to the snapshotter.
 	DiscardUnpackedLayers bool `toml:"discard_unpacked_layers" json:"discardUnpackedLayers"`
 
+	// SkipUnpackEncryptedLayers skips apply and diffID verification for
+	// encrypted layers. The blobs are still fetched into the content store
+	// so that the shim can work to have them decrypted, likely in the trusted
+	// execution environment.
+	SkipUnpackEncryptedLayers bool `toml:"skip_unpack_encrypted_layers" json:"skipUnpackEncryptedLayers"`
+
 	// PinnedImages are images which the CRI plugin uses and should not be
 	// removed by the CRI client. The images have a key which can be used
 	// by other plugins to lookup the current image name.
